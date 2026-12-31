@@ -11,7 +11,10 @@ import com.knmusic.bypass.core.network.NetworkModule
 import com.knmusic.bypass.resolver.api.ResolverContext
 import com.knmusic.bypass.resolver.api.ResolverPlugin
 import com.knmusic.bypass.resolver.generic.HtmlAnalyzer
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -84,8 +87,18 @@ class Link4MResolver(
                     .header("Accept", "text/html,application/xhtml+xml,*/*;q=0.8")
                     .get()
                     .build()
+                val call = client.newCall(request)
+                currentCoroutineContext()[Job]?.invokeOnCompletion { call.cancel() }
                 val response = try {
-                    client.newCall(request).execute()
+                    call.execute()
+                } catch (e: CancellationException) {
+                    call.cancel()
+                    throw e
+                } catch (e: java.net.SocketTimeoutException) {
+                    return@withContext result(
+                        ResolveStatus.TIMEOUT, ResolveMethod.WEBSITE_PLUGIN,
+                        message = "Hết thời gian chờ khi kết nối tới ${current.host}"
+                    )
                 } catch (e: Exception) {
                     return@withContext result(
                         ResolveStatus.NETWORK_ERROR, ResolveMethod.WEBSITE_PLUGIN,

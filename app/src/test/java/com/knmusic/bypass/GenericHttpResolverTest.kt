@@ -208,9 +208,10 @@ class GenericHttpResolverTest {
             .build()
         val httpsResolver = GenericHttpResolver(httpsClient, TestNetwork.ssrfGuard)
 
-        val httpUrl = "http://${TestNetwork.HOST}:${httpsServer.port}/final"
+        // server là MockWebServer HTTP plain, httpsServer chỉ nói TLS
+        val httpUrl = TestNetwork.url(server, "/final")
         httpsServer.enqueue(MockResponse().setResponseCode(302).setHeader("Location", httpUrl))
-        httpsServer.enqueue(
+        server.enqueue(
             MockResponse().setResponseCode(200)
                 .setHeader("Content-Type", "text/html")
                 .setBody("<html><body>final</body></html>")

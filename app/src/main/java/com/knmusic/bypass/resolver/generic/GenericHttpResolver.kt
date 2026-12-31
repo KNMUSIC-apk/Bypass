@@ -111,7 +111,10 @@ class GenericHttpResolver(
                     message = "Hết thời gian chờ khi kết nối tới ${current.host}"
                 )
             } catch (e: IOException) {
-                val isTimeout = e.message?.contains("timeout", ignoreCase = true) == true
+                val msg = e.message.orEmpty()
+                val isTimeout = e is SocketTimeoutException ||
+                    msg.contains("timeout", ignoreCase = true) ||
+                    msg.contains("timed out", ignoreCase = true)
                 return@withContext result(
                     if (isTimeout) ResolveStatus.TIMEOUT else ResolveStatus.NETWORK_ERROR,
                     lastMethod,
@@ -160,7 +163,14 @@ class GenericHttpResolver(
                     )
                 }
                 if (code == 403 || code == 429) {
-                    val body = readBodyLimited(resp, config.maxBodyBytes, warnings)
+                    val body = try {
+                        readBodyLimited(resp, config.maxBodyBytes, warnings)
+                    } catch (e: SocketTimeoutException) {
+                        return@withContext result(
+                            ResolveStatus.TIMEOUT, lastMethod,
+                            message = "Hết thời gian chờ khi đọc nội dung từ ${current.host}"
+                        )
+                    }
                     val lower = body?.lowercase() ?: ""
                     val captcha = CAPTCHA_KEYWORDS.any { it in lower }
                     return@withContext result(
@@ -181,7 +191,14 @@ class GenericHttpResolver(
                 }
 
                 val contentType = resp.header("Content-Type") ?: ""
-                val bodyText = readBodyLimited(resp, config.maxBodyBytes, warnings)
+                val bodyText = try {
+                    readBodyLimited(resp, config.maxBodyBytes, warnings)
+                } catch (e: SocketTimeoutException) {
+                    return@withContext result(
+                        ResolveStatus.TIMEOUT, lastMethod,
+                        message = "Hết thời gian chờ khi đọc nội dung từ ${current.host}"
+                    )
+                }
                 if (bodyText == null || !isHtml(contentType, bodyText)) {
                     if (current != context.originalUrl) {
                         context.onStep(AnalysisStep.DestinationValidated(current.toString()))
@@ -259,6 +276,8 @@ class GenericHttpResolver(
             } else {
                 text
             }
+        } catch (e: SocketTimeoutException) {
+            throw e
         } catch (e: Exception) {
             null
         }
