@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Bundle
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
@@ -100,7 +101,7 @@ class WebViewResolverActivity : AppCompatActivity() {
                                     settings.domStorageEnabled = true
                                     settings.allowFileAccess = false
                                     settings.allowContentAccess = false
-                                    settings.mixedContentMode = WebView.MIXED_CONTENT_NEVER_ALLOW
+                                    settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                                     webViewClient = object : WebViewClient() {
                                         override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                                             super.onPageStarted(view, url, favicon)

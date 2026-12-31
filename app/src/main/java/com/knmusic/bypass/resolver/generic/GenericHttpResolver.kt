@@ -47,7 +47,8 @@ class GenericHttpResolver(
     private val ssrfGuard: SsrfGuard = SsrfGuard()
 ) {
 
-    suspend fun resolve(context: ResolverContext): ResolverResult = withContext(Dispatchers.IO) {
+    suspend fun resolve(context: ResolverContext): ResolverResult =
+        withContext<ResolverResult>(Dispatchers.IO) {
         val start = System.currentTimeMillis()
         val config = context.config
         // Cookie chỉ sống trong phạm vi một lần phân tích, không chia sẻ giữa các lần.

@@ -43,7 +43,7 @@ class Link4MResolver(
     override suspend fun canHandle(url: HttpUrl): Boolean = true
 
     override suspend fun resolve(context: ResolverContext): ResolverResult =
-        withContext(Dispatchers.IO) {
+        withContext<ResolverResult>(Dispatchers.IO) {
             val start = System.currentTimeMillis()
             val chain = mutableListOf<RedirectEntry>()
             var current: HttpUrl = context.originalUrl
@@ -134,7 +134,10 @@ class Link4MResolver(
                     }
 
                     val html = try {
-                        val source = resp.body.source()
+                        val source = resp.body?.source() ?: return@withContext result(
+                            ResolveStatus.ERROR, ResolveMethod.WEBSITE_PLUGIN,
+                            message = "Không đọc được nội dung trang"
+                        )
                         source.request(context.config.maxBodyBytes.toLong() + 1)
                         source.readUtf8(context.config.maxBodyBytes.toLong() + 1)
                     } catch (e: Exception) {

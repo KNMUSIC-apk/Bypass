@@ -7,7 +7,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.core.os.LocaleManagerCompat
+import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.rememberNavController
 import com.knmusic.bypass.core.common.ResolutionStore
@@ -52,7 +52,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val lang = BypassApplication.instance.container.settingsRepository.settings.first().language
             val tag = if (lang == "system") "" else lang
-            AppCompatDelegate.setApplicationLocales(LocaleManagerCompat.fromLocaleTags(tag))
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
         }
     }
 }
