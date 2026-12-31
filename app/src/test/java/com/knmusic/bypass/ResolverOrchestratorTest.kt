@@ -40,7 +40,7 @@ class ResolverOrchestratorTest {
 
     @Test
     fun `returns invalid url for bad input`() = runBlocking {
-        val orchestrator = ResolverOrchestrator(PluginRegistry(), GenericHttpResolver(NetworkModule.createClient(), SsrfGuard(fakeDns)))
+        val orchestrator = ResolverOrchestrator(PluginRegistry(), GenericHttpResolver(TestNetwork.client(), TestNetwork.ssrfGuard))
         val result = orchestrator.resolve("http://[invalid", ResolverConfig())
         assertEquals(ResolveStatus.INVALID_URL, result.status)
     }
@@ -53,10 +53,10 @@ class ResolverOrchestratorTest {
                 .setHeader("Content-Type", "text/html")
                 .setBody("<html><body>ok</body></html>")
         )
-        val orchestrator = ResolverOrchestrator(PluginRegistry(), GenericHttpResolver(NetworkModule.createClient(), SsrfGuard(fakeDns)))
-        val result = orchestrator.resolve(server.url("/start").toString(), ResolverConfig())
+        val orchestrator = ResolverOrchestrator(PluginRegistry(), GenericHttpResolver(TestNetwork.client(), TestNetwork.ssrfGuard))
+        val result = orchestrator.resolve(TestNetwork.url(server, "/start"), ResolverConfig())
         assertEquals(ResolveStatus.SUCCESS, result.status)
-        assertEquals(server.url("/final").toString(), result.resolvedUrl)
+        assertEquals(TestNetwork.url(server, "/final"), result.resolvedUrl)
     }
 
     @Test
@@ -64,7 +64,7 @@ class ResolverOrchestratorTest {
         val plugin = object : ResolverPlugin {
             override val id: String = "test-plugin"
             override val name: String = "Test Plugin"
-            override val supportedDomains: Set<String> = setOf("localhost")
+            override val supportedDomains: Set<String> = setOf(TestNetwork.HOST)
             override val version: Int = 1
             override suspend fun canHandle(url: HttpUrl): Boolean = true
             override suspend fun resolve(context: ResolverContext): ResolverResult =
@@ -78,8 +78,8 @@ class ResolverOrchestratorTest {
                 )
         }
         val registry = PluginRegistry().apply { register(plugin) }
-        val orchestrator = ResolverOrchestrator(registry, GenericHttpResolver(NetworkModule.createClient(), SsrfGuard(fakeDns)))
-        val result = orchestrator.resolve(server.url("/start").toString(), ResolverConfig())
+        val orchestrator = ResolverOrchestrator(registry, GenericHttpResolver(TestNetwork.client(), TestNetwork.ssrfGuard))
+        val result = orchestrator.resolve(TestNetwork.url(server, "/start"), ResolverConfig())
         assertEquals(ResolveStatus.SUCCESS, result.status)
         assertEquals(ResolveMethod.WEBSITE_PLUGIN, result.method)
         assertEquals("https://dest.example.com/file.zip", result.resolvedUrl)

@@ -28,7 +28,7 @@ class Link4MResolverTest {
     fun setUp() {
         server = MockWebServer()
         server.start()
-        resolver = Link4MResolver(NetworkModule.createClient(), SsrfGuard(fakeDns))
+        resolver = Link4MResolver(TestNetwork.client(), TestNetwork.ssrfGuard)
     }
 
     @After
@@ -47,7 +47,7 @@ class Link4MResolverTest {
                     """<html><body><a class="download-btn" href="https://cdn.example.com/file.zip">Download</a></body></html>"""
                 )
         )
-        val result = resolver.resolve(context(server.url("/go/abc").toString()))
+        val result = resolver.resolve(context(TestNetwork.url(server, "/go/abc")))
         assertEquals(ResolveStatus.SUCCESS, result.status)
         assertEquals(ResolveMethod.WEBSITE_PLUGIN, result.method)
         assertEquals("https://cdn.example.com/file.zip", result.resolvedUrl)
@@ -60,7 +60,7 @@ class Link4MResolverTest {
                 .setHeader("Content-Type", "text/html")
                 .setBody("<html><body>Please wait, verifying your browser... captcha</body></html>")
         )
-        val result = resolver.resolve(context(server.url("/go/abc").toString()))
+        val result = resolver.resolve(context(TestNetwork.url(server, "/go/abc")))
         assertEquals(ResolveStatus.CAPTCHA_REQUIRED, result.status)
     }
 
@@ -76,7 +76,7 @@ class Link4MResolverTest {
                 .setHeader("Content-Type", "text/html")
                 .setBody("""<html><body><a class="download-btn" href="https://cdn.example.com/f.zip">D</a></body></html>""")
         )
-        val result = resolver.resolve(context(server.url("/go/abc").toString()))
+        val result = resolver.resolve(context(TestNetwork.url(server, "/go/abc")))
         assertEquals(ResolveStatus.SUCCESS, result.status)
         assertEquals("https://cdn.example.com/f.zip", result.resolvedUrl)
     }

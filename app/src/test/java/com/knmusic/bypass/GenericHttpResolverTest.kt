@@ -38,7 +38,7 @@ class GenericHttpResolverTest {
     fun setUp() {
         server = MockWebServer()
         server.start()
-        resolver = GenericHttpResolver(NetworkModule.createClient(), SsrfGuard(fakeDns))
+        resolver = GenericHttpResolver(TestNetwork.client(), TestNetwork.ssrfGuard)
     }
 
     @After
@@ -60,9 +60,9 @@ class GenericHttpResolverTest {
                 .setHeader("Content-Type", "text/html")
                 .setBody("<html><body>done</body></html>")
         )
-        val result = resolver.resolve(context(server.url("/start").toString()))
+        val result = resolver.resolve(context(TestNetwork.url(server, "/start")))
         assertEquals(ResolveStatus.SUCCESS, result.status)
-        assertEquals(server.url("/final").toString(), result.resolvedUrl)
+        assertEquals(TestNetwork.url(server, "/final"), result.resolvedUrl)
         assertEquals(2, result.redirectChain.size)
     }
 
@@ -75,7 +75,7 @@ class GenericHttpResolverTest {
                     .setHeader("Content-Type", "text/html")
                     .setBody("<html><body>ok</body></html>")
             )
-            val result = resolver.resolve(context(server.url("/start").toString()))
+            val result = resolver.resolve(context(TestNetwork.url(server, "/start")))
             assertEquals("code $code", ResolveStatus.SUCCESS, result.status)
         }
     }
@@ -84,7 +84,7 @@ class GenericHttpResolverTest {
     fun `detects redirect loop`() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", "/loop"))
         server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", "/loop"))
-        val result = resolver.resolve(context(server.url("/loop").toString()))
+        val result = resolver.resolve(context(TestNetwork.url(server, "/loop")))
         assertEquals(ResolveStatus.ERROR, result.status)
         assertTrue(result.message!!.contains("vòng lặp"))
     }
@@ -92,7 +92,7 @@ class GenericHttpResolverTest {
     @Test
     fun `handles missing location header as error`() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(302))
-        val result = resolver.resolve(context(server.url("/start").toString()))
+        val result = resolver.resolve(context(TestNetwork.url(server, "/start")))
         // Không có Location -> không phải redirect hợp lệ, trả lỗi HTTP 302
         assertEquals(ResolveStatus.ERROR, result.status)
     }
@@ -109,9 +109,9 @@ class GenericHttpResolverTest {
                 .setHeader("Content-Type", "text/html")
                 .setBody("<html><body>final</body></html>")
         )
-        val result = resolver.resolve(context(server.url("/start").toString()))
+        val result = resolver.resolve(context(TestNetwork.url(server, "/start")))
         assertEquals(ResolveStatus.SUCCESS, result.status)
-        assertEquals(server.url("/final").toString(), result.resolvedUrl)
+        assertEquals(TestNetwork.url(server, "/final"), result.resolvedUrl)
     }
 
     @Test
@@ -121,7 +121,7 @@ class GenericHttpResolverTest {
                 .setHeader("Content-Type", "text/html")
                 .setBody("""<html><body><a href="https://cdn.example.com/download/file.zip">dl</a></body></html>""")
         )
-        val result = resolver.resolve(context(server.url("/start").toString()))
+        val result = resolver.resolve(context(TestNetwork.url(server, "/start")))
         assertEquals(ResolveStatus.NEEDS_USER_ACTION, result.status)
         assertTrue(result.candidates.isNotEmpty())
     }
@@ -129,14 +129,14 @@ class GenericHttpResolverTest {
     @Test
     fun `returns error on 404`() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(404))
-        val result = resolver.resolve(context(server.url("/missing").toString()))
+        val result = resolver.resolve(context(TestNetwork.url(server, "/missing")))
         assertEquals(ResolveStatus.ERROR, result.status)
     }
 
     @Test
     fun `returns blocked on 403`() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(403).setBody("forbidden"))
-        val result = resolver.resolve(context(server.url("/start").toString()))
+        val result = resolver.resolve(context(TestNetwork.url(server, "/start")))
         assertEquals(ResolveStatus.BLOCKED, result.status)
     }
 
@@ -147,20 +147,20 @@ class GenericHttpResolverTest {
                 .setHeader("Content-Type", "text/html")
                 .setBody("<html><body>Please complete the captcha to continue</body></html>")
         )
-        val result = resolver.resolve(context(server.url("/start").toString()))
+        val result = resolver.resolve(context(TestNetwork.url(server, "/start")))
         assertEquals(ResolveStatus.CAPTCHA_REQUIRED, result.status)
     }
 
     @Test
     fun `returns timeout on slow response`() = runBlocking {
         val slowClient = NetworkModule.createClient(connectTimeoutSec = 2, readTimeoutSec = 1)
-        val slowResolver = GenericHttpResolver(slowClient, SsrfGuard(fakeDns))
+        val slowResolver = GenericHttpResolver(slowClient, TestNetwork.ssrfGuard)
         server.enqueue(
             MockResponse().setResponseCode(200)
                 .setBody("<html></html>")
                 .setBodyDelay(3, TimeUnit.SECONDS)
         )
-        val result = slowResolver.resolve(context(server.url("/slow").toString()))
+        val result = slowResolver.resolve(context(TestNetwork.url(server, "/slow")))
         assertEquals(ResolveStatus.TIMEOUT, result.status)
     }
 
@@ -172,7 +172,7 @@ class GenericHttpResolverTest {
                 .setHeader("Content-Type", "text/html")
                 .setBody("<html><body>$big</body></html>")
         )
-        val result = resolver.resolve(context(server.url("/big").toString()))
+        val result = resolver.resolve(context(TestNetwork.url(server, "/big")))
         assertNotNull(result)
         assertTrue(result.warnings.any { it.contains("vượt quá") })
     }
@@ -183,13 +183,13 @@ class GenericHttpResolverTest {
             MockResponse().setResponseCode(302)
                 .setHeader("Location", "http://127.0.0.1:${server.port}/blocked")
         )
-        val result = resolver.resolve(context(server.url("/start").toString()))
+        val result = resolver.resolve(context(TestNetwork.url(server, "/start")))
         assertEquals(ResolveStatus.BLOCKED, result.status)
     }
 
     @Test
     fun `warns on https downgrade to http`() = runBlocking {
-        val cert = HeldCertificate.Builder().commonName("localhost").build()
+        val cert = HeldCertificate.Builder().commonName(TestNetwork.HOST).build()
         val serverCerts = HandshakeCertificates.Builder().heldCertificate(cert).build()
         val httpsServer = MockWebServer()
         httpsServer.useHttps(serverCerts.sslSocketFactory(), false)
@@ -202,13 +202,13 @@ class GenericHttpResolverTest {
         val sslContext = SSLContext.getInstance("TLS").apply {
             init(null, arrayOf(trustManager), SecureRandom())
         }
-        val httpsClient = NetworkModule.createClient().newBuilder()
+        val httpsClient = TestNetwork.client().newBuilder()
             .sslSocketFactory(sslContext.socketFactory, trustManager)
             .hostnameVerifier { _, _ -> true }
             .build()
-        val httpsResolver = GenericHttpResolver(httpsClient, SsrfGuard(fakeDns))
+        val httpsResolver = GenericHttpResolver(httpsClient, TestNetwork.ssrfGuard)
 
-        val httpUrl = "http://localhost:${httpsServer.port}/final"
+        val httpUrl = "http://${TestNetwork.HOST}:${httpsServer.port}/final"
         httpsServer.enqueue(MockResponse().setResponseCode(302).setHeader("Location", httpUrl))
         httpsServer.enqueue(
             MockResponse().setResponseCode(200)
@@ -216,7 +216,7 @@ class GenericHttpResolverTest {
                 .setBody("<html><body>final</body></html>")
         )
         try {
-            val result = httpsResolver.resolve(context(httpsServer.url("/start").toString()))
+            val result = httpsResolver.resolve(context(TestNetwork.replaceHost(httpsServer.url("/start")).toString()))
             assertEquals(ResolveStatus.SUCCESS, result.status)
             assertTrue(result.warnings.any { it.contains("HTTPS xuống HTTP") })
         } finally {
