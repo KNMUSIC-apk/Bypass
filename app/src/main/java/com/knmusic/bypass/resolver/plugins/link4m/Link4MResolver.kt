@@ -220,9 +220,8 @@ class Link4MResolver(
                     )
                 }
             }
+            error("Link4M resolution loop must return a result")
         }
-        error("Link4M resolution loop must return a result")
-    }
 
     companion object {
         private val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
