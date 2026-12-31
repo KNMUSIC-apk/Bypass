@@ -12,6 +12,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.tls.HeldCertificate
+import okhttp3.tls.HandshakeCertificates
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -157,7 +158,7 @@ class GenericHttpResolverTest {
         server.enqueue(
             MockResponse().setResponseCode(200)
                 .setBody("<html></html>")
-                .setDelay(3, TimeUnit.SECONDS)
+                .setBodyDelay(3, TimeUnit.SECONDS)
         )
         val result = slowResolver.resolve(context(server.url("/slow").toString()))
         assertEquals(ResolveStatus.TIMEOUT, result.status)
@@ -189,8 +190,9 @@ class GenericHttpResolverTest {
     @Test
     fun `warns on https downgrade to http`() = runBlocking {
         val cert = HeldCertificate.Builder().commonName("localhost").build()
+        val serverCerts = HandshakeCertificates.Builder().heldCertificate(cert).build()
         val httpsServer = MockWebServer()
-        httpsServer.useHttps(cert)
+        httpsServer.useHttps(serverCerts.sslSocketFactory(), false)
         httpsServer.start()
         val trustManager = object : X509TrustManager {
             override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) = Unit
