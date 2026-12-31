@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Bypass" parent="android:Theme.Material.NoActionBar">
+    <!-- AppCompatActivity yêu cầu theme kế thừa Theme.AppCompat, nếu không sẽ crash khi mở app. -->
+    <style name="Theme.Bypass" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/ic_launcher_background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
