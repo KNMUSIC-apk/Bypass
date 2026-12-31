@@ -153,7 +153,10 @@ class GenericHttpResolverTest {
 
     @Test
     fun `returns timeout on slow response`() = runBlocking {
-        val slowClient = NetworkModule.createClient(connectTimeoutSec = 2, readTimeoutSec = 1)
+        val slowClient = TestNetwork.client().newBuilder()
+            .connectTimeout(2, TimeUnit.SECONDS)
+            .readTimeout(1, TimeUnit.SECONDS)
+            .build()
         val slowResolver = GenericHttpResolver(slowClient, TestNetwork.ssrfGuard)
         server.enqueue(
             MockResponse().setResponseCode(200)
