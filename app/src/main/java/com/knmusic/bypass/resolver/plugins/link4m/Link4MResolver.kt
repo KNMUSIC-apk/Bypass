@@ -139,8 +139,9 @@ class Link4MResolver(
                             ResolveStatus.ERROR, ResolveMethod.WEBSITE_PLUGIN,
                             message = "Không đọc được nội dung trang"
                         )
-                        source.request(context.config.maxBodyBytes.toLong() + 1)
-                        source.readUtf8(context.config.maxBodyBytes.toLong() + 1)
+                        val limit = context.config.maxBodyBytes.toLong() + 1
+                        source.request(limit)
+                        source.readUtf8(minOf(source.buffer.size, limit))
                     } catch (e: Exception) {
                         null
                     } ?: return@withContext result(

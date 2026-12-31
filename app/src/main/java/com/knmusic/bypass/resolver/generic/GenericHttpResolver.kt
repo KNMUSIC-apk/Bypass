@@ -249,8 +249,10 @@ class GenericHttpResolver(
         val body = resp.body ?: return null
         return try {
             val source = body.source()
-            source.request(maxBytes.toLong() + 1)
-            val text = source.readUtf8(maxBytes.toLong() + 1)
+            val limit = maxBytes.toLong() + 1
+            source.request(limit)
+            val toRead = minOf(source.buffer.size, limit)
+            val text = source.readUtf8(toRead)
             if (text.length > maxBytes) {
                 warnings += "Nội dung HTML vượt quá giới hạn ${maxBytes / 1024} KB, đã cắt ngắn để phân tích"
                 text.substring(0, maxBytes)
