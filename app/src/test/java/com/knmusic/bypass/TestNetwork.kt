@@ -21,7 +21,10 @@ object TestNetwork {
     val ssrfGuard = SsrfGuard(guardDns)
 
     fun client(): OkHttpClient = NetworkModule.createClient().newBuilder()
-        .dns { listOf(InetAddress.getByName("127.0.0.1")) }
+        .dns(object : okhttp3.Dns {
+            override fun lookup(hostname: String): List<InetAddress> =
+                listOf(InetAddress.getByName("127.0.0.1"))
+        })
         .build()
 
     fun url(server: MockWebServer, path: String): String =
