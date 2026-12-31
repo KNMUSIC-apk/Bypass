@@ -22,6 +22,7 @@ class SettingsViewModel : ViewModel() {
     fun setLanguage(value: String) = viewModelScope.launch { container.settingsRepository.setLanguage(value) }
     fun setTimeoutSec(value: Long) = viewModelScope.launch { container.settingsRepository.setTimeoutSec(value) }
     fun setMaxRedirects(value: Int) = viewModelScope.launch { container.settingsRepository.setMaxRedirects(value) }
+    fun setMaxConcurrent(value: Int) = viewModelScope.launch { container.settingsRepository.setMaxConcurrent(value) }
     fun setWebViewMode(value: WebViewMode) = viewModelScope.launch { container.settingsRepository.setWebViewMode(value) }
     fun setSaveHistory(value: Boolean) = viewModelScope.launch { container.settingsRepository.setSaveHistory(value) }
     fun setAutoPaste(value: Boolean) = viewModelScope.launch { container.settingsRepository.setAutoPaste(value) }

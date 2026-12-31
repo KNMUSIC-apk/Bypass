@@ -38,6 +38,7 @@ class AnalyzingViewModel : ViewModel() {
         _uiState.value = AnalyzingUiState()
         job = viewModelScope.launch {
             val settings = container.settingsRepository.settings.first()
+            container.orchestrator.setMaxConcurrent(settings.maxConcurrent)
             val config = ResolverConfig(
                 totalTimeoutSec = settings.timeoutSec,
                 maxRedirects = settings.maxRedirects

@@ -22,7 +22,12 @@ class ResolverOrchestrator(
     private val genericResolver: GenericHttpResolver,
     maxConcurrent: Int = 2
 ) {
-    private val semaphore = Semaphore(maxConcurrent.coerceAtLeast(1))
+    @Volatile
+    private var semaphore = Semaphore(maxConcurrent.coerceAtLeast(1))
+
+    fun setMaxConcurrent(limit: Int) {
+        semaphore = Semaphore(limit.coerceIn(1, 4))
+    }
 
     suspend fun resolve(
         rawUrl: String,

@@ -48,6 +48,7 @@
     <string name="language_system">System</string>
     <string name="timeout">Max timeout (seconds)</string>
     <string name="max_redirects">Max redirects</string>
+    <string name="max_concurrent">Max concurrent jobs</string>
     <string name="webview_mode">WebView mode</string>
     <string name="webview_off">Off</string>
     <string name="webview_assisted">Manual assist</string>

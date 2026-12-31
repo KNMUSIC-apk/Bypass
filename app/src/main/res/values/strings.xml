@@ -48,6 +48,7 @@
     <string name="language_system">Theo hệ thống</string>
     <string name="timeout">Thời gian chờ tối đa (giây)</string>
     <string name="max_redirects">Số lần redirect tối đa</string>
+    <string name="max_concurrent">Số phân tích đồng thời</string>
     <string name="webview_mode">Chế độ WebView</string>
     <string name="webview_off">Tắt</string>
     <string name="webview_assisted">Hỗ trợ thủ công</string>
