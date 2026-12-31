@@ -26,10 +26,21 @@ jobs:
         run: gradle wrapper --gradle-version 8.7
 
       - name: Run unit tests
-        run: ./gradlew testDebugUnitTest --stacktrace
+        run: ./gradlew testDebugUnitTest --stacktrace --console=plain > build-test.log 2>&1 || { cat build-test.log; exit 1; }
 
       - name: Build debug APK
-        run: ./gradlew assembleDebug --stacktrace
+        run: ./gradlew assembleDebug --stacktrace --console=plain > build-apk.log 2>&1 || { cat build-apk.log; exit 1; }
+
+      - name: Publish build diagnostics
+        if: failure()
+        run: |
+          {
+            echo '## Build diagnostics'
+            echo '```'
+            tail -n 150 build-test.log 2>/dev/null || true
+            tail -n 150 build-apk.log 2>/dev/null || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
@@ -41,5 +52,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-reports
-          path: app/build/reports/tests/
+          name: build-logs
+          path: |
+            build-test.log
+            build-apk.log
+            app/build/reports/tests/

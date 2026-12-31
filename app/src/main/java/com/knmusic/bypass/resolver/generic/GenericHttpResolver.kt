@@ -50,6 +50,8 @@ class GenericHttpResolver(
     suspend fun resolve(context: ResolverContext): ResolverResult = withContext(Dispatchers.IO) {
         val start = System.currentTimeMillis()
         val config = context.config
+        // Cookie chỉ sống trong phạm vi một lần phân tích, không chia sẻ giữa các lần.
+        val sessionClient = client.newBuilder().cookieJar(SessionCookieJar()).build()
         val chain = mutableListOf<RedirectEntry>()
         val warnings = mutableListOf<String>()
         var current: HttpUrl = context.originalUrl
