@@ -14,6 +14,7 @@ import com.knmusic.bypass.resolver.generic.HtmlAnalyzer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.jsoup.Jsoup
@@ -220,6 +221,8 @@ class Link4MResolver(
                 }
             }
         }
+        error("Link4M resolution loop must return a result")
+    }
 
     companion object {
         private val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)

@@ -81,6 +81,7 @@ class GenericHttpResolver(
         )
 
         while (true) {
+            // Vòng lặp luôn trả về từ bên trong; dòng sau giúp compiler biết lambda trả về ResolverResult.
             if (!ssrfGuard.isAllowed(current)) {
                 return@withContext result(
                     ResolveStatus.BLOCKED, lastMethod,
@@ -98,7 +99,7 @@ class GenericHttpResolver(
                 .build()
 
             val call = sessionClient.newCall(request)
-            currentCoroutineContext()[Job]?.invokeOnCancellation { call.cancel() }
+            currentCoroutineContext()[Job]?.invokeOnCompletion { call.cancel() }
             val response: Response = try {
                 call.execute()
             } catch (e: CancellationException) {
@@ -241,6 +242,7 @@ class GenericHttpResolver(
                 )
             }
         }
+        error("Resolution loop must return a result")
     }
 
     private fun readBodyLimited(resp: Response, maxBytes: Int, warnings: MutableList<String>): String? {

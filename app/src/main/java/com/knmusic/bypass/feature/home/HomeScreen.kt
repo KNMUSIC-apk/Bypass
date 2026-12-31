@@ -34,8 +34,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.knmusic.bypass.BypassApplication
 import com.knmusic.bypass.R
 import com.knmusic.bypass.core.common.ResolutionStore
+import kotlinx.coroutines.flow.first
 
 @Composable
 fun HomeScreen(
@@ -60,8 +62,7 @@ fun HomeScreen(
 
     // Tự động dán một lần khi mở app nếu bật trong cài đặt
     LaunchedEffect(Unit) {
-        val settings = com.knmusic.bypass.BypassApplication.instance.container.settingsRepository.settings
-            .let { kotlinx.coroutines.flow.first(it) }
+        val settings = BypassApplication.instance.container.settingsRepository.settings.first()
         if (settings.autoPaste) {
             val text = clipboard.primaryClip?.getItemAt(0)?.text?.toString()?.trim()
             if (!text.isNullOrEmpty() && uiState.url.isEmpty()) {
